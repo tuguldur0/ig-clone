@@ -8,6 +8,8 @@ import { useEffect, useState } from "react"
 
 const Home = () => {
   const [posts, setPosts] = useState([]);
+  const [likes, setLikes] = useState([]);
+  const [userdata, setUserData] = useState([]);
   const supabase = supabaseClient();
   const router = useRouter();
 
@@ -16,16 +18,39 @@ const Home = () => {
     if (data) setPosts(data);
     else console.log("Error:", error);
   };
+  const getUser = async () => {
+    const response = await supabase.auth.getUser();
+    if(response.data) setUserData(response.data)
+    else console.log("Error getting user: ", response.error);
+  }
+
   const push = (id) => {
     router.push(`/comment/${id}`)
   }
   const likePost = async (postid) => {
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
-    const {data : checkdata, error: checkerror} = await supabase.from("like").select('*', {count: 'exact', head: true}).eq('userid', user.id);
-    
+    const { count, error: checkerror } = await supabase
+      .from("like")
+      .select('*', { count: 'exact', head: true })
+      .eq('userid', userdata.user.id)
+      .eq('postid', postid);
+    if(count <= 0){
+      const { data, error } = await supabase.from("like").insert({
+        postid: postid, 
+      })
+    }
+    else {
+      const { error } = await supabase
+        .from('like')
+        .delete()
+        .eq('userid', userdata.user.id)
+        .eq('postid', postid); 
+        if(error) console.log(error);
+
+    }
   }
   useEffect(() => {
     getPosts();
+    getUser()
   }, [])
 
 
@@ -71,7 +96,7 @@ const Home = () => {
               className="aspect-[3/4] h-auto w-full border-y bg-muted object-cover"
             />
             <Button variant="ghost" size="icon" aria-label="Comments" onClick={() => likePost(post.id)}>
-              <Heart />
+              <Heart fill="red"/>
             </Button>
             <Button variant="ghost" size="icon" aria-label="Comments" onClick={() => push(post.id)}>
               <MessageCircle />
