@@ -1,28 +1,39 @@
 "use client"
+import { Button } from "@/components/ui/button";
 import { supabaseClient } from "@/lib/supabase"
 import { formatDistanceToNowStrict } from "date-fns";
+import { Heart, MessageCircle } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react"
 
 const Home = () => {
   const [posts, setPosts] = useState([]);
   const supabase = supabaseClient();
+  const router = useRouter();
+
   const getPosts = async () => {
-    const { data, error } = await supabase.from("posts").select("*, profile(username)");
+    const { data, error } = await supabase.from("posts").select("*, profile(username), comments(count), like(count)");
     if (data) setPosts(data);
     else console.log("Error:", error);
   };
+  const push = (id) => {
+    router.push(`/comment/${id}`)
+  }
+  const likePost = async (postid) => {
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    const {data : checkdata, error: checkerror} = await supabase.from("like").select('*', {count: 'exact', head: true}).eq('userid', user.id);
+    
+  }
   useEffect(() => {
     getPosts();
   }, [])
+
 
   return (
     <div className="min-h-screen bg-muted/40 px-4 py-10">
       <div className="mx-auto w-full max-w-md space-y-6">
         <div className="space-y-1.5">
           <h1 className="text-2xl font-semibold tracking-tight">Home</h1>
-          <p className="text-sm text-muted-foreground">
-            The latest posts from everyone.
-          </p>
         </div>
 
         {posts.map((post) => (
@@ -59,7 +70,12 @@ const Home = () => {
               loading="lazy"
               className="aspect-[3/4] h-auto w-full border-y bg-muted object-cover"
             />
-
+            <Button variant="ghost" size="icon" aria-label="Comments" onClick={() => likePost(post.id)}>
+              <Heart />
+            </Button>
+            <Button variant="ghost" size="icon" aria-label="Comments" onClick={() => push(post.id)}>
+              <MessageCircle />
+            </Button>
             {post.caption && (
               <p className="whitespace-pre-line break-words p-4 text-sm leading-relaxed">
                 <span className="font-medium">{post.profile.username}</span>{" "}
