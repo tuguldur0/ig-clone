@@ -30,8 +30,6 @@ const Signup = () => {
         console.log("data", data);
         console.log("error", error);
 
-        const userid = results.data.user.id;
-
         const {error : profileError} = await supabase.from("profile").insert({
             id: data.user.id,
             username: info.username,

@@ -8,7 +8,6 @@ import { useEffect, useState } from "react"
 
 const Home = () => {
   const [posts, setPosts] = useState([]);
-  const [likes, setLikes] = useState([]);
   const [userdata, setUserData] = useState([]);
   const supabase = supabaseClient();
   const router = useRouter();
@@ -96,7 +95,7 @@ const Home = () => {
               className="aspect-[3/4] h-auto w-full border-y bg-muted object-cover"
             />
             <Button variant="ghost" size="icon" aria-label="Comments" onClick={() => likePost(post.id)}>
-              <Heart fill="red"/>
+              <Heart />
             </Button>
             <Button variant="ghost" size="icon" aria-label="Comments" onClick={() => push(post.id)}>
               <MessageCircle />

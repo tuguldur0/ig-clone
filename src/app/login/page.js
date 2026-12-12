@@ -25,7 +25,7 @@ const Page = () => {
             email: info.email,
             password: info.password,
         })
-        if(results.data){
+        if(!results.error){
             router.push('/home');
         }
         console.log("results: ", results)
