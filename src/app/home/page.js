@@ -4,11 +4,13 @@ import { supabaseClient } from "@/lib/supabase"
 import { formatDistanceToNowStrict } from "date-fns";
 import { Heart, MessageCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 const Home = () => {
   const [posts, setPosts] = useState([]);
+  const [likes, setLikes] = useState([]); // ids of the posts I liked
   const [userdata, setUserData] = useState([]);
+  const busy = useRef(new Set()); // posts with a like still saving
   const supabase = supabaseClient();
   const router = useRouter();
 
@@ -18,34 +20,48 @@ const Home = () => {
     else console.log("Error:", error);
   };
   const getUser = async () => {
-    const response = await supabase.auth.getUser();
-    if(response.data) setUserData(response.data)
-    else console.log("Error getting user: ", response.error);
+    const { data, error } = await supabase.auth.getUser();
+    if (error) {
+      console.log("Error getting user:", error);
+      return;
+    }
+    const { data: myLikes, error: likesError } = await supabase
+      .from("like").select("postid").eq("userid", data.user.id);
+    if (likesError) {
+      console.log("Error getting likes:", likesError);
+      return;
+    }
+    setLikes(myLikes.map((like) => like.postid));
+    setUserData(data);
   }
 
   const push = (id) => {
     router.push(`/comment/${id}`)
   }
-  const likePost = async (postid) => {
-    const { count, error: checkerror } = await supabase
-      .from("like")
-      .select('*', { count: 'exact', head: true })
-      .eq('userid', userdata.user.id)
-      .eq('postid', postid);
-    if(count <= 0){
-      const { data, error } = await supabase.from("like").insert({
-        postid: postid, 
-      })
-    }
-    else {
-      const { error } = await supabase
-        .from('like')
-        .delete()
-        .eq('userid', userdata.user.id)
-        .eq('postid', postid); 
-        if(error) console.log(error);
+  const showLike = (postid, liked) => {
+    setLikes((current) => liked ? [...current, postid] : current.filter((id) => id !== postid));
+    setPosts((current) => current.map((post) => post.id === postid
+      ? { ...post, like: [{ count: post.like[0].count + (liked ? 1 : -1) }] }
+      : post));
+  }
 
+  const likePost = async (postid) => {
+    const userid = userdata.user?.id;
+    if (!userid || busy.current.has(postid)) return;
+    busy.current.add(postid);
+
+    const liked = !likes.includes(postid);
+    showLike(postid, liked);
+
+    const { error } = liked
+      ? await supabase.from("like").insert({ userid, postid })
+      : await supabase.from("like").delete().eq("userid", userid).eq("postid", postid);
+
+    if (error) {
+      console.log("Like failed:", error);
+      showLike(postid, !liked); // undo
     }
+    busy.current.delete(postid);
   }
   useEffect(() => {
     getPosts();
@@ -94,9 +110,10 @@ const Home = () => {
               loading="lazy"
               className="aspect-[3/4] h-auto w-full border-y bg-muted object-cover"
             />
-            <Button variant="ghost" size="icon" aria-label="Comments" onClick={() => likePost(post.id)}>
-              <Heart />
+            <Button variant="ghost" size="icon" aria-label={likes.includes(post.id) ? "Unlike" : "Like"} onClick={() => likePost(post.id)}>
+              <Heart className={likes.includes(post.id) ? "fill-red-500 text-red-500" : ""} />
             </Button>
+            <span className="text-sm">{post.like[0].count}</span>
             <Button variant="ghost" size="icon" aria-label="Comments" onClick={() => push(post.id)}>
               <MessageCircle />
             </Button>

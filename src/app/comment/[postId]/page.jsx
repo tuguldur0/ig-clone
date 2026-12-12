@@ -8,13 +8,14 @@ import { useEffect, useState } from "react";
 
 const Page = () => {
     const router = useRouter();
+    const supabase = supabaseClient()
     const { postId } = useParams();
     const [comments, setComments] = useState([]);
     const [content, setContent] = useState("");
 
     useEffect(() => {
         const getComments = async () => {
-            const { data, error } = await supabaseClient()
+            const { data, error } = await supabase
                 .from("comments")
                 .select("*, profile(username)")
                 .eq("postid", postId)
@@ -26,7 +27,7 @@ const Page = () => {
     }, [postId]);
 
     const addComment = async (content) => {
-        const { data, error } = await supabaseClient()
+        const { data, error } = await supabase
             .from("comments")
             .insert({ postid: postId, content: content })
             .select("*, profile(username)")
