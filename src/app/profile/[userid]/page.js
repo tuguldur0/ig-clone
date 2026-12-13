@@ -1,5 +1,6 @@
 
 "use client";
+import { Button } from "@/components/ui/button";
 import { supabaseClient } from "@/lib/supabase";
 
 import { useParams } from "next/navigation";
@@ -77,18 +78,80 @@ const Page = () => {
     getFollows(); // reload the numbers so the screen updates
   };
  
+  const posts = userProfile?.posts ?? [];
+
   return (
-    <div>
-      <h1>PROFILE PAGE</h1>
-      <div>{userProfile?.username}</div>
-      <div>Followers: {followers.length}</div>
-      <div>Following: {following.length}</div>
- 
-      {!isMe && (
-        <button onClick={toggleFollow}>
-          {amIFollowing ? "Unfollow" : "Follow"}
-        </button>
-      )}
+    <div className="min-h-screen bg-muted/40 px-4 py-10">
+      <div className="mx-auto w-full max-w-md space-y-6">
+        <h1 className="text-2xl font-semibold tracking-tight">Profile</h1>
+
+        <div className="space-y-6 rounded-xl border bg-background p-6 shadow-sm">
+          <div className="flex items-center gap-4">
+            {userProfile?.profileimage ? (
+              <img
+                src={userProfile.profileimage}
+                alt=""
+                className="h-16 w-16 shrink-0 rounded-full border object-cover"
+              />
+            ) : (
+              <div
+                aria-hidden="true"
+                className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-muted text-2xl font-medium uppercase text-muted-foreground"
+              >
+                {userProfile?.username?.charAt(0)}
+              </div>
+            )}
+            <p className="min-w-0 flex-1 truncate text-lg font-semibold">
+              {userProfile?.username}
+            </p>
+            {isMe && (
+              <Button> Edit </Button>
+              )}
+            {!isMe && (
+              <Button
+                variant={amIFollowing ? "outline" : "default"}
+                onClick={toggleFollow}
+                className="px-4"
+              >
+                {amIFollowing ? "Unfollow" : "Follow"}
+              </Button>
+            )}
+          </div>
+            <p>{userProfile?.bio}</p>
+
+          <div className="grid grid-cols-3 border-t pt-6 text-center text-sm">
+            <div>
+              <p className="text-lg font-semibold">{posts.length}</p>
+              <p className="text-muted-foreground">Posts</p>
+            </div>
+            <div>
+              <p className="text-lg font-semibold">{followers.length}</p>
+              <p className="text-muted-foreground">Followers</p>
+            </div>
+            <div>
+              <p className="text-lg font-semibold">{following.length}</p>
+              <p className="text-muted-foreground">Following</p>
+            </div>
+          </div>
+        </div>
+
+        {posts.length > 0 && (
+          <div className="grid grid-cols-3 gap-1 overflow-hidden rounded-xl border bg-background shadow-sm">
+            {posts.map((post) => (
+              <img
+                key={post.id}
+                src={post.imageUrl}
+                alt={post.caption || `Photo by ${userProfile.username}`}
+                loading="lazy"
+                className="aspect-[3/4] h-auto w-full bg-muted object-cover"
+              />
+            ))}
+          </div>
+        )}
+        {userProfile && posts.length === 0 && (
+          <p className="text-center text-sm text-muted-foreground">No posts yet</p>
+        )}
+      </div>
     </div>
   );
 };
