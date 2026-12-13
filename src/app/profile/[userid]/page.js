@@ -4,12 +4,13 @@ import { supabaseClient } from "@/lib/supabase";
 
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
  
 const supabase = supabaseClient(); // create once, outside the component
  
 const Page = () => {
   const params = useParams();
-  const profileId = params.userId; // the person whose page we're looking at
+  const profileId = params.userid; // the person whose page we're looking at
  
   const [currentUserId, setCurrentUserId] = useState(null);
   const [userProfile, setUserProfile] = useState(null);
@@ -31,11 +32,17 @@ const Page = () => {
   };
  
   const getFollows = async () => {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("follow")
-      .select("followingUserId, followedUserId")
-      .or(`followingUserId.eq.${profileId},followedUserId.eq.${profileId}`);
- 
+      .select("followingUserid, followedUserid")
+      .or(`followingUserid.eq.${profileId},followedUserid.eq.${profileId}`);
+
+    if (error) {
+      toast.error("Couldn't load followers");
+      return;
+    }
+    setFollowers(data.filter((f) => f.followedUserid === profileId));
+    setFollowing(data.filter((f) => f.followingUserid === profileId));
   };
  
   useEffect(() => {
@@ -47,7 +54,7 @@ const Page = () => {
   const isMe = currentUserId === profileId;
  
   // Am I in their followers list?
-  const amIFollowing = followers.some((f) => f.followingUserId === currentUserId);
+  const amIFollowing = followers.some((f) => f.followingUserid === currentUserId);
  
   const toggleFollow = async () => {
     if (!currentUserId) return; // not logged in
@@ -57,13 +64,13 @@ const Page = () => {
       await supabase
         .from("follow")
         .delete()
-        .eq("followingUserId", currentUserId)
-        .eq("followedUserId", profileId);
+        .eq("followingUserid", currentUserId)
+        .eq("followedUserid", profileId);
     } else {
       // FOLLOW: add the row "me → them"
       await supabase.from("follow").insert({
-        followingUserId: currentUserId,
-        followedUserId: profileId,
+        followingUserid: currentUserId,
+        followedUserid: profileId,
       });
     }
  

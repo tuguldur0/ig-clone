@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { supabaseClient } from "@/lib/supabase";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 
 const Page = () => {
     const router = useRouter();
@@ -20,7 +21,7 @@ const Page = () => {
                 .select("*, profile(username)")
                 .eq("postid", postId)
                 .order("created_at", { ascending: true });
-            if (error) console.log("Error:", error);
+            if (error) toast.error("Couldn't load comments");
             else setComments(data);
         };
         getComments();
@@ -34,7 +35,7 @@ const Page = () => {
             .single();
 
         if (error) {
-            console.log("Error:", error);
+            toast.error(error.message);
             return;
         }
         setComments((current) => [...current, data]);
@@ -43,7 +44,7 @@ const Page = () => {
 
     return (
         <div className="mx-auto w-full max-w-md space-y-4 px-4 py-10">
-            <Button onClick={() => router.push("/home")}>Back</Button>
+            <Button onClick={() => router.push("/")}>Back</Button>
             <h1 className="text-2xl font-semibold tracking-tight">Comments</h1>
 
             <div className="flex gap-2">

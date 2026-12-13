@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { supabaseClient } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { toast } from "sonner";
 
 const Page = () => {
     const supabase = supabaseClient();
@@ -25,10 +26,11 @@ const Page = () => {
             email: info.email,
             password: info.password,
         })
-        if(!results.error){
-            router.push('/home');
+        if(results.error){
+            toast.error(results.error.message);
+            return;
         }
-        console.log("results: ", results)
+        router.push('/');
     }
     return (
         <div className="flex min-h-screen items-center justify-center bg-muted/40 px-4">

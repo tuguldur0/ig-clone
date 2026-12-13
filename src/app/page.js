@@ -4,20 +4,21 @@ import { supabaseClient } from "@/lib/supabase"
 import { formatDistanceToNowStrict } from "date-fns";
 import { Heart, MessageCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useState } from "react"
+import { toast } from "sonner";
 
 const Home = () => {
   const [posts, setPosts] = useState([]);
   const [likes, setLikes] = useState([]); // ids of the posts I liked
   const [userdata, setUserData] = useState([]);
-  const busy = useRef(new Set()); // posts with a like still saving
+  const [saving, setSaving] = useState([]); // ids of posts with a like still saving
   const supabase = supabaseClient();
   const router = useRouter();
 
   const getPosts = async () => {
     const { data, error } = await supabase.from("posts").select("*, profile(username), comments(count), like(count)");
     if (data) setPosts(data);
-    else console.log("Error:", error);
+    else toast.error("Couldn't load posts");
   };
   const getUser = async () => {
     const { data, error } = await supabase.auth.getUser();
@@ -47,8 +48,8 @@ const Home = () => {
 
   const likePost = async (postid) => {
     const userid = userdata.user?.id;
-    if (!userid || busy.current.has(postid)) return;
-    busy.current.add(postid);
+    if (!userid || saving.includes(postid)) return;
+    setSaving((current) => [...current, postid]);
 
     const liked = !likes.includes(postid);
     showLike(postid, liked);
@@ -58,10 +59,10 @@ const Home = () => {
       : await supabase.from("like").delete().eq("userid", userid).eq("postid", postid);
 
     if (error) {
-      console.log("Like failed:", error);
+      toast.error("Couldn't save your like");
       showLike(postid, !liked); // undo
     }
-    busy.current.delete(postid);
+    setSaving((current) => current.filter((id) => id !== postid));
   }
   useEffect(() => {
     getPosts();

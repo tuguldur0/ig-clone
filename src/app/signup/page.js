@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { supabaseClient } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 
 const Signup = () => {
     const supabase = supabaseClient();
@@ -27,15 +28,20 @@ const Signup = () => {
             email: info.email,
             password: info.password,
         });
-        console.log("data", data);
-        console.log("error", error);
+        if (error) {
+            toast.error(error.message);
+            return;
+        }
 
         const {error : profileError} = await supabase.from("profile").insert({
             id: data.user.id,
             username: info.username,
         })
-        console.log("profileError: ", profileError);
-
+        if (profileError) {
+            toast.error(profileError.message);
+            return;
+        }
+        toast.success("Account created!");
     }
 
     return (

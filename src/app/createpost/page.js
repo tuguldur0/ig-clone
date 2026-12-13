@@ -5,6 +5,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { supabaseClient } from "@/lib/supabase";
 import { ImagePlus } from "lucide-react";
 import { useState } from "react";
+import { toast } from "sonner";
 
 const Home = () => {
     const [file, setFile] = useState(null);
@@ -29,10 +30,12 @@ const Home = () => {
 
     console.log(file);
     const handlePost = async () => {
-        const results = await supabase.from('posts').insert({
+        const { error } = await supabase.from('posts').insert({
             imageUrl: publicUrl,
             caption: caption
         })
+        if (error) toast.error(error.message);
+        else toast.success("Post shared!");
     }
     return (
         <div className="flex min-h-screen items-center justify-center bg-muted/40 px-4 py-10">
