@@ -1,6 +1,16 @@
 
 "use client";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { supabaseClient } from "@/lib/supabase";
 
 import { useParams } from "next/navigation";
@@ -17,6 +27,9 @@ const Page = () => {
   const [userProfile, setUserProfile] = useState(null);
   const [followers, setFollowers] = useState([]); // people who follow them
   const [following, setFollowing] = useState([]); // people they follow
+  const [isEditing, setIsEditing] = useState(false); // is the edit dialog open
+  const [username, setUsername] = useState("");
+  const [bio, setBio] = useState("");
  
   const getUserProfile = async () => {
     const { data } = await supabase
@@ -78,6 +91,30 @@ const Page = () => {
     getFollows(); // reload the numbers so the screen updates
   };
  
+  const startEditing = () => {
+    setUsername(userProfile?.username ?? "");
+    setBio(userProfile?.bio ?? "");
+    setIsEditing(true);
+  };
+
+  const saveProfile = async (e) => {
+    e.preventDefault(); // stop the form from reloading the page
+
+    const { data, error } = await supabase
+      .from("profile")
+      .update({ username, bio })
+      .eq("id", currentUserId)
+      .select();
+
+    // no rows back means the update was blocked (RLS)
+    if (error || data.length === 0) {
+      toast.error("Couldn't save profile");
+      return;
+    }
+    setIsEditing(false);
+    getUserProfile();
+  };
+
   const posts = userProfile?.posts ?? [];
 
   return (
@@ -105,7 +142,7 @@ const Page = () => {
               {userProfile?.username}
             </p>
             {isMe && (
-              <Button> Edit </Button>
+              <Button onClick={startEditing} disabled={!userProfile}>Edit</Button>
               )}
             {!isMe && (
               <Button
@@ -152,6 +189,42 @@ const Page = () => {
           <p className="text-center text-sm text-muted-foreground">No posts yet</p>
         )}
       </div>
+
+      <Dialog open={isEditing} onOpenChange={setIsEditing}>
+        <DialogContent>
+          <form onSubmit={saveProfile} className="space-y-4">
+            <DialogHeader>
+              <DialogTitle>Edit profile</DialogTitle>
+            </DialogHeader>
+
+            <div className="space-y-2">
+              <label htmlFor="username" className="text-sm font-medium">Username</label>
+              <Input
+                id="username"
+                required
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <label htmlFor="bio" className="text-sm font-medium">Bio</label>
+              <Textarea
+                id="bio"
+                value={bio}
+                onChange={(e) => setBio(e.target.value)}
+              />
+            </div>
+
+            <DialogFooter>
+              <DialogClose render={<Button type="button" variant="outline" />}>
+                Cancel
+              </DialogClose>
+              <Button type="submit">Save</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
